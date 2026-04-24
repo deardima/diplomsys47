@@ -1,0 +1,41 @@
+---
+- name: Install Filebeat
+  gather_facts: false
+  hosts: webservers
+  vars:
+    ansible_ssh_user: yc-user
+  become: yes
+  
+  tasks:
+  - name: Apt update
+    apt:
+      update_cache: no
+
+  - name: Download APP Filebeat
+    ansible.builtin.get_url:
+      url: https://mirror.yandex.ru/mirrors/elastic/7/pool/main/f/filebeat/filebeat-7.17.19-amd64.deb
+      dest: /home/yc-user
+  
+  - name: Install APP elasticsearch
+    apt:
+      deb: /home/yc-user/filebeat-7.17.19-amd64.deb
+
+  - name: Template
+    template:
+      src: /home/yc-user/homework-diplom/templates/filebeat.yml.j2
+      dest: /etc/filebeat/filebeat.yml
+      owner: root
+      group: root
+      mode: '0600'
+
+  - name: Autorun Filebeat
+    service:
+      name: filebeat.service
+      state: started
+      enabled: yes
+
+  - name: Reload systemctl daemon
+    systemd:
+      daemon_reload: true
+      name: filebeat.service
+      state: started

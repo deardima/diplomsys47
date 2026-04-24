@@ -1,0 +1,47 @@
+---
+- name: install zabbix agent
+  gather_facts: true
+  hosts: webservers
+  vars:
+    ansible_ssh_user: yc-user
+  become: yes
+
+  tasks:
+    - name: Update APT Cache
+      apt:
+        update_cache: no
+
+    - name: Install "zabbix agent"
+      apt:
+        name: zabbix-agent
+        state: present
+
+    - name: Create zabbix_agentd.d directory with correct permissions
+      file:
+        path: /etc/zabbix/zabbix_agentd.d
+        state: directory
+        owner: zabbix
+        group: zabbix
+        mode: '0755'      
+   
+    - name: Autorun "zabbix agent"
+      service:
+        name: zabbix-agent
+        state: started
+        enabled: yes
+ 
+    - name: Install zabbix agent configuration file
+      ansible.builtin.template:
+        src: /home/yc-user/homework-diplom/templates/zabbix-agentd.conf.j2
+        dest: /etc/zabbix/zabbix_agentd.conf
+        owner: zabbix
+        group: zabbix
+        mode: '0644'
+      notify: restart zabbix-agent
+
+  handlers:
+    - name: restart zabbix-agent
+      service:
+        name: zabbix-agent
+        state: restarted
+

@@ -1,0 +1,46 @@
+---
+- name: Install Elasticsearch
+  gather_facts: false
+  hosts: elastic
+  vars:
+    ansible_ssh_user: yc-user
+  become: yes
+  
+  tasks:
+  - name: Apt update
+    apt:
+      update_cache: no
+
+  - name: Install Java
+    apt:
+      name: openjdk-11-jdk
+      state: present
+
+  - name: Download APP Elasticsearch
+    ansible.builtin.get_url:
+      url: https://mirror.yandex.ru/mirrors/elastic/7/pool/main/e/elasticsearch/elasticsearch-7.17.19-amd64.deb
+      dest: /home/yc-user
+  
+  - name: Install APP Elasticsearch
+    apt:
+      deb: /home/yc-user/elasticsearch-7.17.19-amd64.deb
+
+  - name: Template
+    template:
+      src: /home/yc-user/homework-diplom/templates/elasticsearch.yml.j2
+      dest: /etc/elasticsearch/elasticsearch.yml
+      owner: root
+      group: elasticsearch
+      mode: '0660'
+
+  - name: Autorun Elasticsearch
+    service:
+      name: elasticsearch.service
+      state: started
+      enabled: yes
+
+  - name: Reload systemsctl daemon
+    systemd:
+      daemon_reload: true
+      name: elasticsearch.service
+      state: started

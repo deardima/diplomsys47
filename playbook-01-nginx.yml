@@ -1,0 +1,31 @@
+---
+- name: install_nginx
+  gather_facts: false
+  hosts: webservers
+  vars:
+    ansible_ssh_user: yc-user
+  become: yes
+
+  tasks:
+    - name: Update APT Cache
+      apt:
+        update_cache: yes
+  
+    - name: Install web-server "nginx"
+      apt:
+        name: nginx
+        state: present
+  
+    - name: Autorun "nginx"
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: Add my website
+      ansible.builtin.copy:
+        src: /home/yc-user/homework-diplom/website/index.html
+        dest: /var/www/html/index.nginx-debian.html
+        owner: yc-user
+        group: yc-user
+        mode: '0644'

@@ -1,0 +1,52 @@
+---
+- name: Install Zabbix-Server
+  gather_facts: true
+  hosts: zabbix
+  vars:
+    ansible_ssh_user: yc-user
+    zabbix_dbpassword: "zabbix_db_password"
+    zabbix_dbtype: "mysql"
+    zabbix_web_dbtype: "mysql"
+    zabbix_web_dbpassword: "zabbix_db_password"
+    zabbix_web_server_host: "localhost"
+
+  become: yes
+  
+  pre_tasks:
+    - name: Install PyMySQL
+      apt:
+        name: python3-pymysql
+        state: present
+
+  roles:
+    - role: geerlingguy.mysql
+      vars:
+        mysql_databases:
+          - name: zabbix-server
+            encoding: utf8
+            collation: utf8_bin
+        mysql_users:
+          - name: zabbix
+            host: "%"
+            password: "{{ zabbix_dbpassword }}"
+            priv: "zabbix.*:ALL"
+    - role: geerlingguy.apache
+    - role: geerlingguy.php  
+    - role: community.zabbix.zabbix
+      zabbix_database: mysql
+      zabbix_db_type_long: mysql
+      zabbix_dbname: "zabbix"
+      zabbix_dbuser: "zabbix"
+      zabbix_mysql_login_user: root
+      zabbix_mysql_login_password: "{{ mysql_root_password | default('') }}" 
+      zabbix_dbport: 3306
+      zabbix_install_database: true      
+    - role: community.zabbix.zabbix_web
+      zabbix_api_server_url: localhost
+      zabbix_database: mysql
+      zabbix_db_type_long: mysql
+      zabbix_dbname: "zabbix"
+      zabbix_dbuser: "zabbix"
+      zabbix_dbport: 3306
+
+ 
